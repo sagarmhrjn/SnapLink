@@ -1,6 +1,6 @@
 # SnapLink - URL Shortener
 
-A full-stack URL shortener built with Angular 19, NestJS, and PostgreSQL.
+A full-stack URL shortener built with Angular 22, NestJS, and PostgreSQL.
 
 ## Features
 
@@ -9,10 +9,9 @@ A full-stack URL shortener built with Angular 19, NestJS, and PostgreSQL.
 - Redirect short codes to their original destinations
 - Track clicks, unique visitors, daily activity, referrers, and recent clicks
 - Responsive Angular interface divided into focused standalone components
-- Reactive HTTP flows subscribe through Angular's `AsyncPipe` instead of imperative `subscribe()` calls
+- HTTP mutations use Angular's signal state with subscriptions cleaned up by `takeUntilDestroyed`
 - URL validation, reserved aliases, rate limiting, CORS, and security headers
 
-## System Design Diagram
 
 ### Component Architecture
 
@@ -20,7 +19,7 @@ A full-stack URL shortener built with Angular 19, NestJS, and PostgreSQL.
 flowchart LR
     User["User / Browser"]
 
-    subgraph Frontend["Angular 19 Client"]
+    subgraph Frontend["Angular 22 Client"]
         Header["AppHeaderComponent"]
         Form["ShortenUrlFormComponent"]
         Table["LinkListComponent"]

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UrlItem } from '../../models/url.model';
 
@@ -9,6 +9,7 @@ import { UrlItem } from '../../models/url.model';
   selector: 'app-link-list',
   standalone: true,
   imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './link-list.component.html',
 })
 export class LinkListComponent {

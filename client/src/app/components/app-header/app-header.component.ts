@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 /**
  * Displays the application title and aggregate link statistics.
@@ -6,6 +6,7 @@ import { Component, Input } from '@angular/core';
 @Component({
   selector: 'app-header',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './app-header.component.html',
 })
 export class AppHeaderComponent {

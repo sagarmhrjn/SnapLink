@@ -1,10 +1,4 @@
 <div class="page">
-  <ng-container>{{ listUrls$ | async }}</ng-container>
-  <ng-container>{{ createUrl$ | async }}</ng-container>
-  <ng-container>{{ toggleStatus$ | async }}</ng-container>
-  <ng-container>{{ deleteUrl$ | async }}</ng-container>
-  <ng-container>{{ analytics$ | async }}</ng-container>
-
   <app-header
     [totalUrls]="totalUrls()"
     [activeCount]="activeCount()"

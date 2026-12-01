@@ -1,4 +1,4 @@
-import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
+import { Component, EventEmitter, inject, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CreateUrlPayload, UrlItem } from '../../models/url.model';
 
@@ -9,6 +9,7 @@ import { CreateUrlPayload, UrlItem } from '../../models/url.model';
   selector: 'app-shorten-url-form',
   standalone: true,
   imports: [ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './shorten-url-form.component.html',
 })
 export class ShortenUrlFormComponent {

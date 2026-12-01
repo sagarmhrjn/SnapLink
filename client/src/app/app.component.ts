@@ -1,4 +1,13 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   CreateUrlPayload,
   UrlAnalytics,
@@ -19,10 +28,12 @@ import { AnalyticsPanelComponent } from './components/analytics-panel/analytics-
     LinkListComponent,
     AnalyticsPanelComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './app.component.html',
 })
 export class AppComponent implements OnInit {
   private readonly api = inject(UrlApiService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly urls = signal<UrlItem[]>([]);
   readonly totalUrls = signal<number>(0);
@@ -50,17 +61,20 @@ export class AppComponent implements OnInit {
   /** Loads the first page of links, optionally filtered by the search query. */
   loadUrls(): void {
     this.loadingList.set(true);
-    this.api.listUrls(1, 50, this.searchQuery()).subscribe({
-      next: (res) => {
-        this.urls.set(res.items);
-        this.totalUrls.set(res.total);
-        this.loadingList.set(false);
-      },
-      error: () => {
-        this.errorMessage.set('Could not load links from NestJS backend.');
-        this.loadingList.set(false);
-      },
-    });
+    this.api
+      .listUrls(1, 50, this.searchQuery())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.urls.set(res.items);
+          this.totalUrls.set(res.total);
+          this.loadingList.set(false);
+        },
+        error: () => {
+          this.errorMessage.set('Could not load links from NestJS backend.');
+          this.loadingList.set(false);
+        },
+      });
   }
 
   /** Updates the search query and reloads the URL list. */
@@ -75,17 +89,20 @@ export class AppComponent implements OnInit {
     this.errorMessage.set(null);
     this.createdLink.set(null);
 
-    this.api.createUrl(payload).subscribe({
-      next: (created) => {
-        this.createdLink.set(created);
-        this.submitting.set(false);
-        this.loadUrls();
-      },
-      error: (err) => {
-        this.errorMessage.set(this.getApiErrorMessage(err));
-        this.submitting.set(false);
-      },
-    });
+    this.api
+      .createUrl(payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (created) => {
+          this.createdLink.set(created);
+          this.submitting.set(false);
+          this.loadUrls();
+        },
+        error: (err) => {
+          this.errorMessage.set(this.getApiErrorMessage(err));
+          this.submitting.set(false);
+        },
+      });
   }
 
   /** Copies a short URL to the clipboard and briefly displays copied feedback. */
@@ -101,42 +118,53 @@ export class AppComponent implements OnInit {
 
   /** Toggles whether a short URL accepts redirects. */
   toggleStatus(item: UrlItem): void {
-    this.api.toggleStatus(item.shortCode, !item.isActive).subscribe({
-      next: (updated) => {
-        this.urls.update((list) =>
-          list.map((u) => (u.shortCode === updated.shortCode ? updated : u)),
-        );
-      },
-    });
+    this.api
+      .toggleStatus(item.shortCode, !item.isActive)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.urls.update((list) =>
+            list.map((u) =>
+              u.shortCode === updated.shortCode ? updated : u,
+            ),
+          );
+        },
+      });
   }
 
   /** Deletes a short URL and removes it from the current view. */
   deleteLink(item: UrlItem): void {
-    this.api.deleteUrl(item.shortCode).subscribe({
-      next: () => {
-        this.urls.update((list) =>
-          list.filter((u) => u.shortCode !== item.shortCode),
-        );
-        this.totalUrls.update((n) => Math.max(0, n - 1));
-        if (this.selectedAnalytics()?.shortCode === item.shortCode) {
-          this.selectedAnalytics.set(null);
-        }
-      },
-    });
+    this.api
+      .deleteUrl(item.shortCode)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.urls.update((list) =>
+            list.filter((u) => u.shortCode !== item.shortCode),
+          );
+          this.totalUrls.update((n) => Math.max(0, n - 1));
+          if (this.selectedAnalytics()?.shortCode === item.shortCode) {
+            this.selectedAnalytics.set(null);
+          }
+        },
+      });
   }
 
   /** Opens analytics for a short URL. */
   openAnalytics(item: UrlItem): void {
     this.loadingAnalytics.set(true);
-    this.api.getAnalytics(item.shortCode).subscribe({
-      next: (analytics) => {
-        this.selectedAnalytics.set(analytics);
-        this.loadingAnalytics.set(false);
-      },
-      error: () => {
-        this.loadingAnalytics.set(false);
-      },
-    });
+    this.api
+      .getAnalytics(item.shortCode)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (analytics) => {
+          this.selectedAnalytics.set(analytics);
+          this.loadingAnalytics.set(false);
+        },
+        error: () => {
+          this.loadingAnalytics.set(false);
+        },
+      });
   }
 
   /** Closes the analytics panel. */

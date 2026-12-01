@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { UrlAnalytics } from '../../models/url.model';
 
 /**
@@ -7,6 +7,7 @@ import { UrlAnalytics } from '../../models/url.model';
 @Component({
   selector: 'app-analytics-panel',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './analytics-panel.component.html',
 })
 export class AnalyticsPanelComponent {
