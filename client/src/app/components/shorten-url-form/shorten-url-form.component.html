@@ -1,0 +1,71 @@
+<section class="card form-card">
+  <h2>Shorten a URL</h2>
+  <form [formGroup]="form" (ngSubmit)="submit()" class="shorten-form">
+    <div class="field field-wide">
+      <label for="originalUrl">Destination URL *</label>
+      <input
+        id="originalUrl"
+        type="url"
+        formControlName="originalUrl"
+        placeholder="https://example.com/very/long/path"
+      />
+      @if (form.controls.originalUrl.touched && form.controls.originalUrl.invalid) {
+        <span class="field-error">Enter a valid http:// or https:// URL.</span>
+      }
+    </div>
+
+    <div class="field">
+      <label for="customAlias">Custom Alias (optional)</label>
+      <input
+        id="customAlias"
+        type="text"
+        formControlName="customAlias"
+        placeholder="e.g. launch-2026"
+      />
+      @if (form.controls.customAlias.touched && form.controls.customAlias.invalid) {
+        <span class="field-error">3–32 chars: letters, numbers, - or _.</span>
+      }
+    </div>
+
+    <div class="field">
+      <label for="title">Title (optional)</label>
+      <input
+        id="title"
+        type="text"
+        formControlName="title"
+        placeholder="Campaign or note"
+      />
+    </div>
+
+    <div class="field">
+      <label for="expiresAt">Expires At (optional)</label>
+      <input
+        id="expiresAt"
+        type="datetime-local"
+        formControlName="expiresAt"
+      />
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="btn btn-primary" [disabled]="submitting">
+        {{ submitting ? 'Shortening...' : 'Shorten URL' }}
+      </button>
+    </div>
+  </form>
+
+  @if (errorMessage) {
+    <div class="alert alert-error">{{ errorMessage }}</div>
+  }
+
+  @if (createdLink; as created) {
+    <div class="alert alert-success">
+      <div>
+        <strong>Short link ready:</strong>
+        <a [href]="created.shortUrl" target="_blank" rel="noopener">{{ created.shortUrl }}</a>
+      </div>
+      <button type="button" class="btn btn-secondary" (click)="copy(created)">
+        {{ copiedCode === created.shortCode ? 'Copied!' : 'Copy' }}
+      </button>
+    </div>
+  }
+</section>

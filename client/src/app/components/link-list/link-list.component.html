@@ -1,0 +1,82 @@
+<section class="card">
+  <div class="table-header">
+    <h2>Your Links</h2>
+    <div class="table-controls">
+      <input
+        type="search"
+        class="search-input"
+        placeholder="Search code, URL, or title..."
+        [ngModel]="searchQuery"
+        (ngModelChange)="searchChange.emit($event)"
+      />
+      <button type="button" class="btn btn-secondary" (click)="refresh.emit()">
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  @if (loading) {
+    <p class="muted">Loading links...</p>
+  } @else if (urls.length === 0) {
+    <p class="muted">No links yet. Create your first short link above.</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Short Link</th>
+            <th>Destination</th>
+            <th>Clicks</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of urls; track item.id) {
+            <tr>
+              <td>
+                <div class="short-cell">
+                  <a [href]="item.shortUrl" target="_blank" rel="noopener">
+                    /{{ item.shortCode }}
+                  </a>
+                  @if (item.title) {
+                    <span class="link-title">{{ item.title }}</span>
+                  }
+                </div>
+              </td>
+              <td class="dest-cell" [title]="item.originalUrl">
+                {{ item.originalUrl }}
+              </td>
+              <td>{{ item.clickCount }}</td>
+              <td>
+                <span
+                  class="badge"
+                  [class.badge-active]="item.isActive"
+                  [class.badge-paused]="!item.isActive"
+                >
+                  {{ item.isActive ? 'Active' : 'Paused' }}
+                </span>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button type="button" class="btn btn-sm" (click)="copy.emit(item)">
+                    {{ copiedCode === item.shortCode ? 'Copied' : 'Copy' }}
+                  </button>
+                  <button type="button" class="btn btn-sm" (click)="analytics.emit(item)">
+                    Analytics
+                  </button>
+                  <button type="button" class="btn btn-sm" (click)="toggle.emit(item)">
+                    {{ item.isActive ? 'Pause' : 'Enable' }}
+                  </button>
+                  <button type="button" class="btn btn-sm btn-danger" (click)="delete.emit(item)">
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

@@ -1,0 +1,27 @@
+services:
+  url-service:
+    build:
+      context: ./services/url-service
+      dockerfile: Dockerfile
+    container_name: urlshortener-api
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      BASE_URL: http://localhost:3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-shortener}:${POSTGRES_PASSWORD:-shortener_pass}@host.docker.internal:5432/${POSTGRES_DB:-url_shortener}
+      CORS_ORIGINS: http://localhost:4200
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "3000:3000"
+
+  web-angular:
+    build:
+      context: ./apps/web-angular
+      dockerfile: Dockerfile
+    container_name: urlshortener-angular
+    restart: unless-stopped
+    ports:
+      - "4200:80"
+    depends_on:
+      - url-service

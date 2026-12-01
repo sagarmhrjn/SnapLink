@@ -1,0 +1,61 @@
+@if (loading) {
+  <section class="card">
+    <p class="muted">Loading analytics...</p>
+  </section>
+}
+
+@if (analytics; as data) {
+  <section class="card analytics-card">
+    <div class="table-header">
+      <h2>Analytics for /{{ data.shortCode }}</h2>
+      <button type="button" class="btn btn-secondary" (click)="closed.emit()">
+        Close
+      </button>
+    </div>
+
+    <div class="analytics-summary">
+      <div class="metric-box">
+        <span class="stat-label">Total Clicks</span>
+        <span class="metric-value">{{ data.totalClicks }}</span>
+      </div>
+      <div class="metric-box">
+        <span class="stat-label">Unique Visitors</span>
+        <span class="metric-value">{{ data.uniqueVisitors }}</span>
+      </div>
+    </div>
+
+    <div class="analytics-grid">
+      <div>
+        <h3>Clicks by Day</h3>
+        @if (data.clicksByDay.length === 0) {
+          <p class="muted">No clicks recorded yet.</p>
+        } @else {
+          <ul class="mini-list">
+            @for (day of data.clicksByDay; track day.date) {
+              <li>
+                <span>{{ day.date }}</span>
+                <strong>{{ day.clicks }}</strong>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div>
+        <h3>Top Referrers</h3>
+        @if (data.topReferrers.length === 0) {
+          <p class="muted">No referrer data yet.</p>
+        } @else {
+          <ul class="mini-list">
+            @for (ref of data.topReferrers; track ref.referrer) {
+              <li>
+                <span>{{ ref.referrer }}</span>
+                <strong>{{ ref.clicks }}</strong>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  </section>
+}

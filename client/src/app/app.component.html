@@ -1,0 +1,41 @@
+<div class="page">
+  <ng-container>{{ listUrls$ | async }}</ng-container>
+  <ng-container>{{ createUrl$ | async }}</ng-container>
+  <ng-container>{{ toggleStatus$ | async }}</ng-container>
+  <ng-container>{{ deleteUrl$ | async }}</ng-container>
+  <ng-container>{{ analytics$ | async }}</ng-container>
+
+  <app-header
+    [totalUrls]="totalUrls()"
+    [activeCount]="activeCount()"
+    [totalClicks]="totalClicks()"
+  />
+
+  <app-shorten-url-form
+    [submitting]="submitting()"
+    [errorMessage]="errorMessage()"
+    [createdLink]="createdLink()"
+    [copiedCode]="copiedCode()"
+    (submitted)="submit($event)"
+    (copied)="copyShortUrl($event)"
+  />
+
+  <app-link-list
+    [urls]="urls()"
+    [loading]="loadingList()"
+    [searchQuery]="searchQuery()"
+    [copiedCode]="copiedCode()"
+    (searchChange)="onSearchChange($event)"
+    (refresh)="loadUrls()"
+    (copy)="copyShortUrl($event)"
+    (analytics)="openAnalytics($event)"
+    (toggle)="toggleStatus($event)"
+    (delete)="deleteLink($event)"
+  />
+
+  <app-analytics-panel
+    [loading]="loadingAnalytics()"
+    [analytics]="selectedAnalytics()"
+    (closed)="closeAnalytics()"
+  />
+</div>
