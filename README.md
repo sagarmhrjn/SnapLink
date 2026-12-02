@@ -49,11 +49,13 @@ flowchart LR
         Urls[("urls")]
         ClickEvents[("click_events")]
     end
+    Cache[("Redis redirect cache")]
 
     User -->|HTTP :4200| Frontend
     Api -->|REST /api/v1/urls| Controller
     User -->|GET /:code| Redirect
     Service --> Urls
+    Service <-->|Cache-aside| Cache
     Service --> ClickEvents
     Redirect -->|302 Redirect| User
 ```
@@ -76,10 +78,16 @@ sequenceDiagram
     Angular-->>User: Display and copy short link
 
     User->>API: GET /:code
-    API->>DB: Find URL by short code
-    DB-->>API: URL status and destination
-    API->>API: Check active and expiration state
-    API-->>User: 302 redirect
+    API->>API: Look up short code in Redis
+    alt Cache hit
+        API-->>User: 302 redirect
+    else Cache miss
+        API->>DB: Find URL by short code
+        DB-->>API: URL status and destination
+        API->>API: Check active state, expiry, and destination safety
+        API->>Cache: Cache valid destination (up to 60 seconds)
+        API-->>User: 302 redirect
+    end
     API-->>DB: Asynchronously increment clicks and save event
 ```
 
@@ -91,11 +99,21 @@ flowchart TB
     Nginx["Angular served by Nginx<br/>Port 4200"]
     Nest["NestJS API<br/>Port 3001"]
     Postgres["PostgreSQL 16<br/>Port 5432"]
+    Redis["Redis<br/>Port 6379"]
 
     Browser -->|Static SPA| Nginx
     Browser -->|REST and redirects| Nest
     Nest -->|TypeORM| Postgres
+    Nest <-->|Redirect cache| Redis
 ```
+
+Start the full Docker stack, including PostgreSQL and Redis, with:
+
+```bash
+docker compose up --build
+```
+
+The app is available at `http://localhost:4200`, and the API/redirect service at `http://localhost:3001`.
 
 ## Project Structure
 
@@ -188,7 +206,17 @@ docker run --name snaplink-postgres \
 
 Configure `DATABASE_URL` in the server environment if the local credentials differ from the defaults.
 
-### 2. Start the NestJS server
+### 2. Start Redis
+
+```bash
+docker run --name snaplink-redis \
+  -p 6379:6379 \
+  -d redis:7
+```
+
+The server uses Redis for a 60-second cache of valid redirect destinations and falls back to PostgreSQL if Redis is unavailable.
+
+### 3. Start the NestJS server
 
 ```bash
 cd server
@@ -198,7 +226,7 @@ npm run start:dev
 
 The server listens on port `3001` by default.
 
-### 3. Start the Angular client
+### 4. Start the Angular client
 
 ```bash
 cd client
@@ -223,6 +251,7 @@ The server also supports these environment variables:
 | `PORT` | NestJS listening port | `3001` |
 | `BASE_URL` | Public short-link base URL | `http://localhost:3001` |
 | `DATABASE_URL` | PostgreSQL connection URL | Local Docker database URL |
+| `REDIS_URL` | Redis connection URL for redirect caching | `redis://localhost:6379` |
 | `CORS_ORIGINS` | Comma-separated allowed origins | `http://localhost:4200` |
 | `IP_HASH_SALT` | Salt used for hashed visitor IP addresses | Development-only fallback |
 | `DB_SYNCHRONIZE` | Automatically synchronize TypeORM entities | `true` |
