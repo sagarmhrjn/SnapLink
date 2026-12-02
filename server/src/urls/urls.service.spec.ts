@@ -9,6 +9,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { ClickEventEntity } from './click-event.entity';
+import { RedirectCacheService } from './redirect-cache.service';
 import { UrlEntity } from './url.entity';
 import { UrlsService } from './urls.service';
 
@@ -36,8 +37,15 @@ describe('UrlsService', () => {
     delete: jest.fn(),
   };
 
+  const mockRedirectCache = {
+    get: jest.fn(),
+    set: jest.fn(),
+    invalidate: jest.fn(),
+  };
+
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockRedirectCache.get.mockResolvedValue(null);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UrlsService,
@@ -59,6 +67,7 @@ describe('UrlsService', () => {
             query: jest.fn(),
           },
         },
+        { provide: RedirectCacheService, useValue: mockRedirectCache },
       ],
     }).compile();
 
@@ -121,5 +130,32 @@ describe('UrlsService', () => {
     await expect(service.findByCode('missing')).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  it('resolves cached destinations without querying PostgreSQL', async () => {
+    mockRedirectCache.get.mockResolvedValue('https://example.com/cached');
+
+    await expect(
+      service.resolveAndTrack('cached', {
+        userAgent: 'jest',
+        referrer: null,
+        ipAddress: '127.0.0.1',
+      }),
+    ).resolves.toBe('https://example.com/cached');
+
+    expect(mockUrlRepo.findOne).not.toHaveBeenCalled();
+  });
+
+  it('invalidates cached destinations when a URL is deactivated', async () => {
+    mockUrlRepo.findOne.mockResolvedValue({
+      shortCode: 'old',
+      originalUrl: 'https://example.com',
+      isActive: true,
+      expiresAt: null,
+    });
+
+    await service.toggleActive('old', false);
+
+    expect(mockRedirectCache.invalidate).toHaveBeenCalledWith('old');
   });
 });

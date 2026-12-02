@@ -13,6 +13,7 @@ import { createHmac } from 'crypto';
 import { DataSource, Repository } from 'typeorm';
 import { ClickEventEntity } from './click-event.entity';
 import { CreateUrlDto } from './dto/create-url.dto';
+import { RedirectCacheService } from './redirect-cache.service';
 import { generateShortCode, isReservedCode } from './short-code.util';
 import { UrlEntity } from './url.entity';
 import { validateSafePublicUrl } from './url-validator.util';
@@ -62,6 +63,7 @@ export class UrlsService {
     private readonly clickRepository: Repository<ClickEventEntity>,
     private readonly configService: ConfigService,
     private readonly dataSource: DataSource,
+    private readonly redirectCache: RedirectCacheService,
   ) {
     this.baseUrl = (
       this.configService.get<string>('BASE_URL') || 'http://localhost:3001'
@@ -151,6 +153,7 @@ export class UrlsService {
     });
 
     const saved = await this.urlRepository.save(entity);
+    await this.redirectCache.invalidate(saved.shortCode);
     return this.toResponse(saved);
   }
 
@@ -233,6 +236,7 @@ export class UrlsService {
     }
     entity.isActive = isActive;
     const saved = await this.urlRepository.save(entity);
+    await this.redirectCache.invalidate(shortCode);
     return this.toResponse(saved);
   }
 
@@ -243,14 +247,16 @@ export class UrlsService {
    * @throws NotFoundException if no URL matches the code.
    */
   async remove(shortCode: string): Promise<{ deleted: true; shortCode: string }> {
-    return this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       const result = await manager.delete(UrlEntity, { shortCode });
       if (!result.affected) {
         throw new NotFoundException(`Short URL '${shortCode}' not found`);
       }
       await manager.delete(ClickEventEntity, { shortCode });
-      return { deleted: true, shortCode };
+      return { deleted: true as const, shortCode };
     });
+    await this.redirectCache.invalidate(shortCode);
+    return result;
   }
 
   /**
@@ -265,7 +271,16 @@ export class UrlsService {
     shortCode: string,
     meta: { userAgent: string; referrer: string | null; ipAddress: string },
   ): Promise<string> {
-    const entity = await this.urlRepository.findOne({ where: { shortCode } });
+    const cachedUrl = await this.redirectCache.get(shortCode);
+    if (cachedUrl) {
+      void this.recordClick(shortCode, meta);
+      return cachedUrl;
+    }
+
+    const entity = await this.urlRepository.findOne({
+      where: { shortCode },
+      select: ['shortCode', 'originalUrl', 'isActive', 'expiresAt'],
+    });
     if (!entity) {
       throw new NotFoundException(`Short URL '${shortCode}' not found`);
     }
@@ -281,6 +296,12 @@ export class UrlsService {
     if (!urlCheck.valid) {
       throw new GoneException('This short URL points to an unsafe destination');
     }
+
+    void this.redirectCache.set(
+      shortCode,
+      entity.originalUrl,
+      entity.expiresAt,
+    );
 
     // Record click asynchronously so redirect latency stays minimal
     void this.recordClick(entity.shortCode, meta);
